@@ -31,8 +31,7 @@ const Toast = ({ message, type, onClose }) => {
 
 // Axios replacement for API calls
 const apiClient = {
-    baseURL: 'https://waslerrfields-backend.vercel.app/api/auth',
-
+    baseURL: 'https://waslerrfields-backend.onrender.com/api/auth',
     async request(endpoint, options = {}) {
         const url = `${this.baseURL}${endpoint}`;
         const config = {
@@ -465,70 +464,34 @@ const AuthPages = () => {
                 }
             );
 
-            if (response.success) {
-                const { token, user } = response;
-                showToast(response.message, 'success');
+            // Handle successful response
+            if (response.token && response.user) {
+                showToast(
+                    currentPage === 'login'
+                        ? 'Login successful! Redirecting...'
+                        : 'Registration successful! Redirecting...',
+                    'success'
+                );
 
                 // Store token and user data
-                localStorage.setItem('token', token);
-                localStorage.setItem('user', JSON.stringify(user));
+                localStorage.setItem('token', response.token);
+                localStorage.setItem('user', JSON.stringify(response.user));
 
                 // Redirect after successful login
                 window.location.href = '/';
+            } else {
+                throw new Error('Unexpected response from server');
             }
-            console.log('Full API Response:', response);
-
-            // Handle successful response - check multiple possible response structures
-            let userData = null;
-            let token = null;
-            let message = '';
-
-            // ... (your existing response structure checks)
-
-            // Show success toast
-            showToast(message, 'success');
-
-            if (token && userData) {
-                console.log('Authentication successful!');
-                console.log('User data:', userData);
-                console.log('Token:', token);
-
-                // PASTE THE CODE HERE - START
-                // Store token in localStorage
-                localStorage.setItem('token', token);
-
-                // Store basic user info if needed
-                localStorage.setItem('user', JSON.stringify({
-                    id: userData.id || userData._id,
-                    name: userData.name,
-                    email: userData.email
-                }));
-
-                // Redirect to home page after successful login
-                window.location.href = '/';
-                // Here you can store user data in context/state or redirect
-                // For demo purposes, we'll show another success message
-                setTimeout(() => {
-                    showToast(
-                        `Welcome ${userData.name || userData.email}! Login successful.`,
-                        'success'
-                    );
-                }, 1000);
-            }
-
-            // Clear form
-            setFormData({ name: '', email: '', password: '', confirmPassword: '' });
 
         } catch (err) {
             console.error('Authentication error:', err);
-            const errorMessage = err.message || 'An error occurred. Please check if your backend server is running.';
+            const errorMessage = err.message || 'An error occurred. Please try again.';
             showToast(errorMessage, 'error');
         } finally {
             setLoading(false);
         }
-
     }, [currentPage, formData, showToast]);
-
+    
     const switchPage = useCallback((page) => {
         setCurrentPage(page);
         setFormData({ name: '', email: '', password: '', confirmPassword: '' });
